@@ -1,0 +1,68 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CLIENTE
+  OPERADOR
+  ADMIN
+}
+
+enum EstadoReserva {
+  PENDIENTE
+  CONFIRMADA
+  CANCELADA
+  COMPLETADA
+}
+
+model User {
+  id           String        @id @default(cuid())
+  nombre       String
+  email        String        @unique
+  passwordHash String
+  role         Role          @default(CLIENTE)
+  createdAt    DateTime      @default(now())
+  reservas     Reservation[]
+  cambios      ReservationHistory[] @relation("CambiadoPor")
+}
+
+model Service {
+  id          String        @id @default(cuid())
+  nombre      String
+  descripcion String
+  duracionMin Int
+  precio      Float
+  activo      Boolean       @default(true)
+  createdAt   DateTime      @default(now())
+  reservas    Reservation[]
+}
+
+model Reservation {
+  id         String               @id @default(cuid())
+  fecha      DateTime
+  estado     EstadoReserva        @default(PENDIENTE)
+  nota       String?
+  createdAt  DateTime             @default(now())
+  userId     String
+  user       User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  serviceId  String
+  service    Service              @relation(fields: [serviceId], references: [id])
+  historial  ReservationHistory[]
+}
+
+model ReservationHistory {
+  id            String        @id @default(cuid())
+  deEstado      EstadoReserva?
+  aEstado       EstadoReserva
+  nota          String?
+  createdAt     DateTime      @default(now())
+  reservationId String
+  reservation   Reservation   @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  cambiadoPorId String
+  cambiadoPor   User          @relation("CambiadoPor", fields: [cambiadoPorId], references: [id])
+}
